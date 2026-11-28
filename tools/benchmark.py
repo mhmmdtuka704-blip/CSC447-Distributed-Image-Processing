@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import math
 import os
 import random
 import statistics
@@ -35,6 +36,14 @@ def run(root, ranks, manifest, output, recipe):
     lines = process.stdout.splitlines()
     totals, = (parse_fields(line) for line in lines if line.startswith("batch "))
     workers = [parse_fields(line) for line in lines if line.startswith("rank=")]
+    # Check the batch line before counts, verification or timing records rely on it.
+    try:
+        reported, seconds = int(totals["ranks"]), float(totals["seconds"])
+    except (KeyError, ValueError):
+        raise ValueError(f"{cmd[0]}: unreadable batch line {totals}") from None
+    if reported != ranks or not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError(f"{cmd[0]}: requested {ranks} ranks, reported ranks={totals['ranks']} "
+                         f"seconds={totals['seconds']}; expected that rank count and finite positive seconds")
     return totals, workers
 
 
