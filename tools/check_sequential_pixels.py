@@ -157,6 +157,8 @@ def main():
     # The top-left 3x3 blur repeats the top and left edge pixels. This explicit
     # example is useful when explaining the recipe in the report/demo.
     corner = expected_pixels(blur_source, 3, 3, 0)[0]
+    if corner != (40, 50, 60):
+        raise AssertionError(f"corner example changed: expected (40, 50, 60), got {corner}")
     print(f"PASS: 6 sequential cases; all output pixels, RGB modes, dimensions, "
           f"and job filenames verified")
     print(f"Corner example (blur-3x3, output (0, 0)): {corner}")
