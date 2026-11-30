@@ -46,9 +46,20 @@ process images, so at least three workers sit idle in this small demo.
 Try -np 4 for three workers if your machine has enough slots.
 
 You can also run all three rank counts and the missing-input test with
-one command.
+one command. The test checks decoded pixel values and exact output
+filenames, including the partial results of both programs.
 
   bash tools/smoke.sh
+  python3 tools/check_sequential_pixels.py
+  python3 tools/check_sequential_pixels.py --mpi-ranks 8
+
+For the live demo, introduce the recipe and rank-0 job flow, run the
+four-image sequential and two-rank commands above, and show the exact
+RGB comparison. Repeat with eight ranks and point out rank 0 and the
+idle workers in the printed counts. Use four ranks if only four slots
+are available. Show the timing table, explain the one-worker and small
+batch limits, and leave time for questions. Each member explains their
+own contribution. Allow about 10-12 minutes including questions.
 
 Use your own images
 
@@ -73,14 +84,15 @@ The program names the files job-00001.png, job-00002.png and so on. If a
 job fails, the other jobs still finish. The program reports the failed
 job ID and returns a nonzero exit code. Use a fresh folder for a retry.
 
-Repeat the poster benchmark
+Run the 4-, 16- and 48-image benchmark
 
-We ran our benchmark on WSL's ext4 filesystem. To use the same setup,
-run from a Linux folder such as your WSL home directory. Point the
-first command at a folder with at least 48 source images.
+Run from a Linux filesystem such as your WSL home directory. Use a
+folder with at least 48 source images and a machine that can launch
+eight local MPI ranks. This is the recipe used for the fresh benchmark.
 
   python3 tools/prepare.py local-data/posters --source /path/to/poster-folder --mixed
-  python3 tools/benchmark.py local-data/posters local-data/repeat
+  python3 tools/benchmark.py local-data/posters local-data/repeat --sizes 4,16,48 --repetitions 5 --width 960 --height 640 --brightness 18
+  python3 tools/check_benchmark_results.py local-data/repeat
 
 The preparation script sorts the filenames without regard to case and
 takes the first 48. It converts them to RGB and alternates the long side
@@ -93,11 +105,24 @@ ranks. Those MPI runs have 1, 3 and 7 workers. For each case, it runs one
 warmup and five timed trials, then checks each output against the
 sequential baseline outside the timed interval.
 
-You can use generated images for the same experiment by leaving out
---source and its path and choosing a new destination. We prepared the
-measured poster inputs with Pillow 11.3.0. Their sizes and PNG SHA-256
-hashes are in results/inputs.csv. PNG hashes can vary with the encoder
-version.
+Use the following commands to reproduce all workload sizes with
+deterministic inputs and no external image files. Their timing depends
+on your machine and the generated inputs.
+
+  python3 tools/prepare.py local-data/fixtures --mixed
+  python3 tools/benchmark.py local-data/fixtures local-data/fixture-results
+  python3 tools/check_benchmark_results.py local-data/fixture-results
+
+The historical input identities are in results/inputs.csv. The fresh
+input hashes and measurements are in evidence/ alongside the run logs.
+The fresh RGB inputs were prepared with Pillow 13.0.0. Pillow and codec
+versions can affect prepared PNG hashes. Use the dimensions and digests
+to check whether workloads match.
+
+To regenerate the plots, install Matplotlib in the Python environment
+used for plotting (for example, sudo apt install python3-matplotlib).
+
+  python3 tools/plot_results.py local-data/repeat/summary.csv local-data/repeat
 
 Use a fresh directory for the benchmark results. The run and per-rank
 CSVs include the warmup as run 0. The default summary uses runs 1-5.
@@ -105,10 +130,11 @@ CSVs include the warmup as run 0. The default summary uses runs 1-5.
 We start the sequential timer just before loading the first image and
 stop it after the last save. The MPI timer starts before the first
 dispatch and ends after the saves, result messages and STOP
-acknowledgments. Startup, manifest and directory setup, the initial
-barrier, printing, MPI_Finalize and pixel checks all fall outside the
-timed interval. The save includes closing and renaming the file. The
-operating system can flush pending writes to disk later.
+acknowledgments. Startup, input preparation, manifest and directory
+setup, the initial broadcasts and barrier, printing, MPI_Finalize and
+pixel checks all fall outside the timed interval. The save includes
+closing and renaming the file. The operating system can flush pending
+writes to disk later.
 
 Compare with Creative Space Studio
 
@@ -117,6 +143,7 @@ the same manifest and settings you used for MPI. Replace the example
 paths with your own.
 
   python tools/studio_reference.py path/to/batch-4.txt path/to/studio-output 161 103 18
+  python tools/verify.py path/to/studio-output path/to/seq-output 4 161 103
   python tools/verify.py path/to/studio-output path/to/mpi-output 4 161 103
 
 The first command gets the expected PNGs from Studio's Project 8

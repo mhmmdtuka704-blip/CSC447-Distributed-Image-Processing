@@ -18,15 +18,33 @@ done
 
 # Two entries for the same file are separate jobs. A missing job leaves its ID vacant.
 printf '%s\n' images/input-001.png missing.png images/input-001.png > "$temporary/input/fail.txt"
-set +e
-"${launcher[@]}" -np 4 ./build/distributed "$temporary/input/fail.txt" "$temporary/partial" 1 1 -255 \
-    > "$temporary/fail.log" 2>&1
-status=$?
-set -e
-[[ "$status" == 1 ]]
-grep -qF 'Job 2' "$temporary/fail.log"
-grep -qF 'jobs=3 completed=2 ranks=4' "$temporary/fail.log"
-[[ $(find "$temporary/partial" -maxdepth 1 -type f | wc -l) -eq 2 ]]
-[[ -f "$temporary/partial/job-00001.png" && -f "$temporary/partial/job-00003.png" ]]
-cmp "$temporary/partial/job-00001.png" "$temporary/partial/job-00003.png"
-printf 'PASS: missing input reported, two distinct IDs saved, workers stopped cleanly\n'
+
+check_partial() {
+    local ranks=$1 status=0
+    shift
+    local output="$temporary/partial$ranks" log="$temporary/fail$ranks.log"
+    "$@" "$temporary/input/fail.txt" "$output" 1 1 -255 > "$log" 2>&1 || status=$?
+    if [[ "$status" != 1 ]]; then
+        cat "$log" >&2
+        return 1
+    fi
+    grep -qF 'Job 2 ' "$log"
+    grep -qF "jobs=3 completed=2 ranks=$ranks" "$log"
+}
+
+check_partial 1 ./build/sequential
+check_partial 4 "${launcher[@]}" -np 4 ./build/distributed
+python3 - "$temporary/partial1" "$temporary/partial4" <<'PY'
+from pathlib import Path
+import sys
+from PIL import Image
+
+expected = {"job-00001.png", "job-00003.png"}
+for folder in map(Path, sys.argv[1:]):
+    assert {file.name for file in folder.iterdir()} == expected, folder
+    for filename in sorted(expected):
+        with Image.open(folder / filename) as image:
+            assert image.mode == "RGB" and image.size == (1, 1), filename
+            assert image.getpixel((0, 0)) == (0, 0, 0), filename
+PY
+printf 'PASS: both programs reported job 2 missing, returned exit 1 and saved two distinct black RGB outputs\n'

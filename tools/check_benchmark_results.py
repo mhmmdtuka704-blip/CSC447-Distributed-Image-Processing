@@ -307,7 +307,7 @@ def main():
     print(f"PASS: {args.results}")
     print(f"  workloads {', '.join(map(str, workloads))} images x ranks {', '.join(map(str, expected_ranks))}")
     print(f"  {len(runs)} run records ({len(runs) - measured} warmups, {measured} measured), "
-          f"per-rank counts complete, rank 0 idle in MPI runs")
+          f"per-rank counts complete, rank 0 processed zero images in MPI runs")
     print("  summary medians, min, max, speedup and throughput match the measured runs at printed precision")
     print("  decoded output hashes agree across serial and MPI runs for each workload")
 

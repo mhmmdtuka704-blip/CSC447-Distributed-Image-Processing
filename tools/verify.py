@@ -15,8 +15,9 @@ def snapshot(folder, count, size):
         raise ValueError(f"{folder}: missing {sorted(expected - actual)}, extra {sorted(actual - expected)}")
     for name in sorted(expected):
         with Image.open(folder / name) as image:
-            if image.mode != "RGB" or image.size != size:
-                raise ValueError(f"{folder / name}: expected RGB {size}, got {image.mode} {image.size}")
+            if image.format != "PNG" or image.mode != "RGB" or image.size != size:
+                raise ValueError(f"{folder / name}: expected RGB PNG {size}, "
+                                 f"got {image.mode} {image.format} {image.size}")
             yield name, image.tobytes()
 
 

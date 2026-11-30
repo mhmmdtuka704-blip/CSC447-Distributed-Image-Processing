@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Pixel-level checks for the sequential PixelDispatch recipe."""
+"""Check either PixelDispatch executable against independently calculated pixels."""
 
+import argparse
 from pathlib import Path
 import math
+import os
 import subprocess
 import tempfile
 
@@ -10,7 +12,6 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SEQUENTIAL = ROOT / "build" / "sequential"
 
 
 def source_index(position, source_size, target_size):
@@ -48,31 +49,32 @@ def expected_pixels(source, target_width, target_height, brightness):
     return result
 
 
-def run_case(root, name, images, width, height, brightness):
+def run_case(command, root, name, images, width, height, brightness):
     input_dir = root / name / "input"
     output_dir = root / name / "output"
     input_dir.mkdir(parents=True)
     manifest = input_dir / "batch.txt"
 
     names = []
-    for index, (filename, image) in enumerate(images, start=1):
+    for filename, image in images:
         image.save(input_dir / filename, format="PNG")
         names.append(filename)
     manifest.write_text("".join(filename + "\n" for filename in names),
                         encoding="utf-8")
 
     completed = subprocess.run(
-        [str(SEQUENTIAL), str(manifest), str(output_dir),
+        [*command, str(manifest), str(output_dir),
          str(width), str(height), str(brightness)],
         cwd=root,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
+        timeout=60,
     )
     if completed.returncode != 0:
         raise AssertionError(
-            f"{name}: sequential exited {completed.returncode}\n{completed.stdout}"
+            f"{name}: {command[-1]} exited {completed.returncode}\n{completed.stdout}"
         )
 
     for job_id, (_, source) in enumerate(images, start=1):
@@ -103,7 +105,7 @@ def run_case(root, name, images, width, height, brightness):
             )
 
     expected_names = {f"job-{i:05d}.png" for i in range(1, len(images) + 1)}
-    actual_names = {path.name for path in output_dir.iterdir() if path.is_file()}
+    actual_names = {path.name for path in output_dir.iterdir()}
     if actual_names != expected_names:
         raise AssertionError(
             f"{name}: expected files {sorted(expected_names)}, "
@@ -118,8 +120,22 @@ def make_image(size, pixels):
 
 
 def main():
-    if not SEQUENTIAL.is_file():
-        raise SystemExit("build/sequential not found; run make -j first")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mpi-ranks", type=int, help="run the same cases with this many total MPI ranks")
+    args = parser.parse_args()
+    if args.mpi_ranks is not None and args.mpi_ranks < 2:
+        parser.error("--mpi-ranks must be at least 2")
+    program = ROOT / "build" / ("sequential" if args.mpi_ranks is None else "distributed")
+    if not program.is_file():
+        parser.error(f"{program.relative_to(ROOT)} not found; run make -j first")
+    command = [str(program)]
+    label = "sequential"
+    if args.mpi_ranks is not None:
+        launcher = ["mpirun", "--map-by", "slot", "--bind-to", "none"]
+        if os.geteuid() == 0:
+            launcher.append("--allow-run-as-root")
+        command = [*launcher, "-np", str(args.mpi_ranks), *command]
+        label = f"MPI ({args.mpi_ranks} ranks)"
 
     # Unequal channel values and a non-symmetric layout make coordinate swaps visible.
     asymmetric = make_image((3, 2), [
@@ -141,17 +157,17 @@ def main():
     with tempfile.TemporaryDirectory(prefix="pixeldispatch-check-") as temporary:
         root = Path(temporary)
 
-        run_case(root, "resize", [("asymmetric.png", asymmetric)],
+        run_case(command, root, "resize", [("asymmetric.png", asymmetric)],
                  2, 3, 0)
-        run_case(root, "brighten", [("asymmetric.png", asymmetric)],
+        run_case(command, root, "brighten", [("asymmetric.png", asymmetric)],
                  3, 2, 50)
-        run_case(root, "darken", [("asymmetric.png", asymmetric)],
+        run_case(command, root, "darken", [("asymmetric.png", asymmetric)],
                  3, 2, -50)
-        run_case(root, "blur-3x3", [("blur.png", blur_source)],
+        run_case(command, root, "blur-3x3", [("blur.png", blur_source)],
                  3, 3, 0)
-        run_case(root, "thin-vertical", [("vertical.png", thin_vertical)],
+        run_case(command, root, "thin-vertical", [("vertical.png", thin_vertical)],
                  1, 3, 0)
-        run_case(root, "thin-horizontal", [("horizontal.png", thin_horizontal)],
+        run_case(command, root, "thin-horizontal", [("horizontal.png", thin_horizontal)],
                  3, 1, 0)
 
     # The top-left 3x3 blur repeats the top and left edge pixels. This explicit
@@ -159,8 +175,7 @@ def main():
     corner = expected_pixels(blur_source, 3, 3, 0)[0]
     if corner != (40, 50, 60):
         raise AssertionError(f"corner example changed: expected (40, 50, 60), got {corner}")
-    print(f"PASS: 6 sequential cases; all output pixels, RGB modes, dimensions, "
-          f"and job filenames verified")
+    print(f"PASS: 6 {label} cases; all output pixels, RGB modes, dimensions, and job filenames verified")
     print(f"Corner example (blur-3x3, output (0, 0)): {corner}")
 
 
