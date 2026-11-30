@@ -1,0 +1,14 @@
+WSL2 and the earlier VM decoded outputs share the same fingerprint for each batch.
+ 4 images | 1 rank(s) | 0.552205780 s | 1.000000x | 7.243676 images/s
+ 4 images | 2 rank(s) | 0.567352053 s | 0.973304x | 7.050296 images/s
+ 4 images | 4 rank(s) | 0.257993842 s | 2.140384x | 15.504246 images/s
+ 4 images | 8 rank(s) | 0.180066779 s | 3.066672x | 22.213981 images/s
+16 images | 1 rank(s) | 2.313300799 s | 1.000000x | 6.916524 images/s
+16 images | 2 rank(s) | 2.311278433 s | 1.000875x | 6.922576 images/s
+16 images | 4 rank(s) | 0.853340436 s | 2.710877x | 18.749844 images/s
+16 images | 8 rank(s) | 0.470050348 s | 4.921389x | 34.038907 images/s
+48 images | 1 rank(s) | 6.963218280 s | 1.000000x | 6.893364 images/s
+48 images | 2 rank(s) | 6.933219036 s | 1.004327x | 6.923191 images/s
+48 images | 4 rank(s) | 2.459714536 s | 2.830905x | 19.514460 images/s
+48 images | 8 rank(s) | 1.185158857 s | 5.875346x | 40.500900 images/s
+PASS: independent Decimal audit of medians, min/max, speedup, throughput, rank totals and hashes.

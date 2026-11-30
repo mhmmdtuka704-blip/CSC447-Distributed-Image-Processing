@@ -20,10 +20,15 @@ Rank 0 sends jobs and collects results. The other ranks read shared input files,
 
 ## Results
 
-On one Intel Core i7-12700 PC with WSL2 and Open MPI 5.0.10, the 48-poster median fell from **6.410 s to 1.025 s (6.25×)** with 8 total ranks and 7 image workers. Throughput rose from 7.5 to 46.8 images/s. All MPI output matched the sequential baseline. The local Creative Space Studio also verified eight supplied samples and three posters at zero tolerance.
+The 30 November 2026 WSL2 rerun on an Intel Core i7-12700 measured a 48-image median of
+**6.963 s sequential** and **1.185 s with eight MPI ranks**
+(5.88× speedup, 40.5 images/s). Serial and MPI at 2, 4 and
+8 ranks each processed all 54 supplied images and the eight Studio samples, with exact decoded RGB agreement.
+Every benchmark output also matched the sequential baseline.
 
-![Median processing time across rank counts and poster batch sizes](results/time.png)
+![WSL2 median processing time by MPI rank count](results/wsl2-2026-11-30/time.png)
 
-![Images processed per second by workload size](results/throughput.png)
+![WSL2 throughput by workload size](results/wsl2-2026-11-30/throughput.png)
 
-See [median times and throughput](results/summary.csv), [individual runs](results/runs.csv), [jobs and busy time by rank](results/per_rank.csv), and [correctness evidence](results/correctness.txt).
+See the [WSL2 measurements and setup](results/wsl2-2026-11-30/README.md) and the [historical summary](results/summary.csv).
+The supplied validation dataset and the historical workshop poster dataset have different input identities.
