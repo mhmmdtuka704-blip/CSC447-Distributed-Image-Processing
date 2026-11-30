@@ -18,6 +18,10 @@ python3 tools/verify.py "$demo/seq" "$demo/mpi4" 4 161 103
 
 Rank 0 sends jobs and collects results. The other ranks read shared input files, process one image at a time, and save to a shared output directory. Four total ranks give three image workers. Each return carries a job ID and status, and rank 0 checks both before assigning more work.
 
+![Sequential and MPI processing flow, including dispatch, results, and worker shutdown](docs/mpi-design.png)
+
+Figure 1. MPI transfers job descriptions. Workers read and write the shared filesystem directly.
+
 ## Automated checks
 
 [GitHub Actions](https://github.com/mhmmdtuka704-blip/CSC447-Distributed-Image-Processing/actions/workflows/verify.yml)
@@ -36,6 +40,10 @@ Every benchmark output also matched the sequential baseline.
 
 ![WSL2 median processing time by MPI rank count](results/wsl2-2026-11-30/time.png)
 
+Figure 2. Median batch time by execution configuration. Lower is faster.
+
 ![WSL2 throughput by workload size](results/wsl2-2026-11-30/throughput.png)
+
+Figure 3. Completed output images per second by batch size.
 
 See the [WSL2 measurements and setup](results/wsl2-2026-11-30/README.md).
