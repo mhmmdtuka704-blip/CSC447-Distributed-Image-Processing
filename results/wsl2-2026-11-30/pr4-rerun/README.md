@@ -1,0 +1,7 @@
+# Independent PR #4 rerun
+
+Built [Garen’s original PR #4 commit](https://github.com/mhmmdtuka704-blip/CSC447-Distributed-Image-Processing/commit/0d729050b2797c248531b740aa4b1d858c06c85f) in a clean Ubuntu WSL2 directory. `make -j8`, `timeout 180s python3 tools/check_mpi_workers.py` and `timeout 120s bash tools/smoke.sh` passed. The one-image test used one of seven workers, and the other six stopped cleanly. With missing and invalid PNGs, the two successful output files kept job IDs 1 and 4 and matched the serial results. The launcher returned exit code 1 as expected.
+
+The serial and 2-, 4- and 8-rank runs also matched Studio exactly on all 54 supplied images and eight Studio samples. The benchmark passed 72 invocations using one warmup and five measured runs per configuration. Independent recalculation passed for all medians, speedups, throughput and per-rank totals. The decoded hashes matched the report’s benchmark for each workload. The separate 48-image rerun measured 7.242 s serial and 1.197 s at eight ranks (6.05×). The report retains the previously audited WSL2 series for both its tables and plots.
+
+In a disposable copy only, omitting the worker’s `STOPPED` send caused the original PR #4 test to fail with its expected timeout message. The check used a two-second timeout and verified that no processes from the test binary remained. The pushed MPI source is the same as `main`.

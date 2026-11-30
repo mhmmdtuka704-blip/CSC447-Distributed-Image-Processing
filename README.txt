@@ -52,6 +52,11 @@ filenames, including the partial results of both programs.
   bash tools/smoke.sh
   python3 tools/check_sequential_pixels.py
   python3 tools/check_sequential_pixels.py --mpi-ranks 8
+  timeout 180s python3 tools/check_mpi_workers.py
+
+The MPI worker check verifies that six idle workers exit cleanly on a
+one-image batch and that missing and invalid PNG inputs leave successful
+job IDs and output pixels intact. Run it where Open MPI has eight slots.
 
 For the live demo, introduce the recipe and rank-0 job flow, run the
 four-image sequential and two-rank commands above, and show the exact
