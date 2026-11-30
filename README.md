@@ -18,6 +18,14 @@ python3 tools/verify.py "$demo/seq" "$demo/mpi4" 4 161 103
 
 Rank 0 sends jobs and collects results. The other ranks read shared input files, process one image at a time, and save to a shared output directory. Four total ranks give three image workers. Each return carries a job ID and status, and rank 0 checks both before assigning more work.
 
+## Automated checks
+
+[GitHub Actions](https://github.com/mhmmdtuka704-blip/CSC447-Distributed-Image-Processing/actions/workflows/verify.yml)
+builds both programs on pushes and pull
+requests. It checks exact RGB output at 2, 4 and 8 MPI ranks, tests idle workers and bad inputs,
+and recalculates archived benchmark summaries. CI permits more ranks than CPU slots to exercise
+the eight-rank configuration. Performance measurements come from the documented WSL2 runs.
+
 ## Results
 
 The 30 November 2026 WSL2 rerun on an Intel Core i7-12700 measured a 48-image median of

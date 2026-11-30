@@ -1,0 +1,45 @@
+name: Verify PixelDispatch
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mpi-correctness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # CI exercises eight ranks even when the runner has fewer CPU slots.
+      OMPI_MCA_rmaps_base_oversubscribe: "1"
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Install Open MPI, libpng and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential openmpi-bin libopenmpi-dev libpng-dev python3-pil
+
+      - name: Build the serial and MPI programs
+        run: make -j2
+
+      - name: Check RGB output at 2, 4 and 8 ranks
+        run: |
+          timeout 120s bash tools/smoke.sh
+          python3 tools/check_sequential_pixels.py
+          python3 tools/check_sequential_pixels.py --mpi-ranks 8
+
+      - name: Check MPI worker accounting and failures
+        run: timeout 180s python3 tools/check_mpi_workers.py
+
+      - name: Recalculate recorded benchmark summaries
+        run: |
+          python3 tools/check_benchmark_results.py results
+          python3 tools/check_benchmark_results.py results/wsl2-2026-11-30
+          python3 tools/check_benchmark_results.py results/wsl2-2026-11-30/pr4-rerun
