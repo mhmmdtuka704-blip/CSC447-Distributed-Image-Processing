@@ -23,7 +23,7 @@ Rank 0 sends jobs and collects results. The other ranks read shared input files,
 [GitHub Actions](https://github.com/mhmmdtuka704-blip/CSC447-Distributed-Image-Processing/actions/workflows/verify.yml)
 builds both programs on pushes and pull
 requests. It checks exact RGB output at 2, 4 and 8 MPI ranks, tests idle workers and bad inputs,
-and recalculates archived benchmark summaries. CI permits more ranks than CPU slots to exercise
+and recalculates recorded benchmark summaries. CI permits more ranks than CPU slots to exercise
 the eight-rank configuration. Performance measurements come from the documented WSL2 runs.
 
 ## Results
@@ -38,5 +38,4 @@ Every benchmark output also matched the sequential baseline.
 
 ![WSL2 throughput by workload size](results/wsl2-2026-11-30/throughput.png)
 
-See the [WSL2 measurements and setup](results/wsl2-2026-11-30/README.md) and the [historical summary](results/summary.csv).
-The supplied validation dataset and the historical workshop poster dataset have different input identities.
+See the [WSL2 measurements and setup](results/wsl2-2026-11-30/README.md).

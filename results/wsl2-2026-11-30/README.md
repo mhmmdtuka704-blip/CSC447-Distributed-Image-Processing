@@ -25,7 +25,6 @@ MPI setup and finalization, diagnostics and pixel checks are outside the interva
 
 The supplied JPEGs were prepared with Pillow 13.0.0 and kept in their original folder. For commands
 to reproduce the same workflow with supplied images or generated inputs, see the [project README](../../README.txt).
-The historical 27 November inputs and measurements remain in [the parent directory](../).
 
 The [independent PR #4 rerun](pr4-rerun/README.md) documents the check of Garen's original branch
 and keeps its measurements separate from the report's WSL2 figures.

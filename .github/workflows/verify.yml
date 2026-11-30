@@ -40,6 +40,5 @@ jobs:
 
       - name: Recalculate recorded benchmark summaries
         run: |
-          python3 tools/check_benchmark_results.py results
           python3 tools/check_benchmark_results.py results/wsl2-2026-11-30
           python3 tools/check_benchmark_results.py results/wsl2-2026-11-30/pr4-rerun

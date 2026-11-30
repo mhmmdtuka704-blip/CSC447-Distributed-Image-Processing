@@ -118,8 +118,8 @@ on your machine and the generated inputs.
   python3 tools/benchmark.py local-data/fixtures local-data/fixture-results
   python3 tools/check_benchmark_results.py local-data/fixture-results
 
-The historical input identities are in results/inputs.csv. The fresh
-input hashes and measurements are in evidence/ alongside the run logs.
+The WSL2 input hashes and measurements are in results/wsl2-2026-11-30/
+on GitHub and in evidence/ alongside the run logs in the submission ZIP.
 The fresh RGB inputs were prepared with Pillow 13.0.0. Pillow and codec
 versions can affect prepared PNG hashes. Use the dimensions and digests
 to check whether workloads match.
